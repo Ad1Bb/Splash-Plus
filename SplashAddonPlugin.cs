@@ -23,6 +23,7 @@ namespace SplashAddonPlus
         private const int PreviewSeconds = 4;
 
         private readonly SplashAddonSettings _settings;
+        private readonly GalleryHistory _galleryHistory;
         private SplashSession _session;
 
         public override Guid Id { get; } = Guid.Parse("586357a7-11fe-488d-999e-ad9cb2070621");
@@ -40,7 +41,16 @@ namespace SplashAddonPlus
                 Logger.Warn(ex, "Could not read Playnite's language; using English.");
             }
 
-            _settings = LoadPluginSettings<SplashAddonSettings>() ?? ImportOriginalSettings() ?? new SplashAddonSettings();
+            var saved = LoadPluginSettings<SplashAddonSettings>();
+            try
+            {
+                _galleryHistory = new GalleryHistory(GetPluginUserDataPath(), saved != null, message => Logger.Warn(message));
+            }
+            catch (Exception ex)
+            {
+                Logger.Warn(ex, "Could not open the gallery history folder.");
+            }
+            _settings = saved ?? ImportOriginalSettings() ?? new SplashAddonSettings();
             _settings.Upgrade();
             _settings.SaveRequested = SaveSettings;
             Properties = new GenericPluginProperties { HasSettings = true };
@@ -84,7 +94,13 @@ namespace SplashAddonPlus
 
         public override UserControl GetSettingsView(bool firstRunSettings)
         {
-            return new SplashAddonSettingsView(BuildPlatformList(), ResolveGameName, PreviewRandomGame) { DataContext = _settings };
+            return new SplashAddonSettingsView(BuildPlatformList(), ResolveGameName, PreviewRandomGame)
+            {
+                DataContext = _settings,
+                GalleryGames = () => PlayniteApi.Database.Games,
+                History = _galleryHistory,
+                GalleryPreview = (game, style) => RunOnUi(() => StartSplash(game, null, preview: true, previewStyle: style))
+            };
         }
 
         private static readonly Random PreviewPick = new Random();
@@ -158,7 +174,7 @@ namespace SplashAddonPlus
                         {
                             if (_session == null)
                             {
-                                SplashSession.WarmUp(StyleList.Resolve(_settings.Style, new Random(), null));
+                                SplashSession.WarmUp(StyleList.Resolve(_settings.Style, new Random(), null, _settings.FavoriteStyles));
                             }
 
                             LogInfo($"Warm-up done in {started.ElapsedMilliseconds} ms.");
@@ -321,15 +337,13 @@ namespace SplashAddonPlus
                     Action = a => UpdateSettings(() => _settings.Style = style)
                 };
 
-                items.AddRange(StyleList.Special.Select(Style));
-
-                // Fullscreen mode's menu may not draw separator lines, so it gets none.
-                if (desktop)
+                items.AddRange(_settings.MenuStyles(withDefault: false).Select(style => Style(style.Value)));
+                // Fullscreen discards separators. Desktop displays one directly below Random.
+                if (desktop && items.Count > 1)
                 {
-                    items.Add(new MainMenuItem { MenuSection = styles, Description = "-" });
+                    items.Insert(1, new MainMenuItem { MenuSection = styles, Description = "-" });
                 }
 
-                items.AddRange(StyleList.Designed.Select(Style));
                 items.Add(new MainMenuItem { MenuSection = section, Description = Loc.MenuDefaultStylePreview, Action = a => PreviewRandomGame() });
             }
             catch (Exception ex)
@@ -341,8 +355,7 @@ namespace SplashAddonPlus
         }
 
         /// <summary>
-        /// The "Style" submenu: Default (the style from the settings), Custom and Random, a line, then the ready-made
-        /// styles A–Z. The style the selected games share is ticked.
+        /// Always offer Default to clear an override, even when favorites hide the game's current style.
         /// </summary>
         private IEnumerable<GameMenuItem> StyleMenu(List<string> ids)
         {
@@ -358,17 +371,16 @@ namespace SplashAddonPlus
                 Action = a => UpdateSettings(() => _settings.SetGameStyle(IdsOf(a), style))
             };
 
-            yield return Entry(null, Loc.GameDefault, allDefault);
-            foreach (SplashStyle style in StyleList.Special)
+            var items = _settings.MenuStyles(withDefault: true)
+                .Select(style => style.HasValue
+                    ? Entry(style, StyleList.Name(style.Value), shared == style)
+                    : Entry(null, Loc.GameDefault, allDefault))
+                .ToList();
+            if (PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Desktop)
             {
-                yield return Entry(style, StyleList.Name(style), shared == style);
+                items.Insert(1, new GameMenuItem { MenuSection = section, Description = "-" });
             }
-
-            yield return new GameMenuItem { MenuSection = section, Description = "-" };
-            foreach (SplashStyle style in StyleList.Designed)
-            {
-                yield return Entry(style, StyleList.Name(style), shared == style);
-            }
+            return items;
         }
 
         private void AskForGameDuration(List<Game> games)
@@ -418,11 +430,11 @@ namespace SplashAddonPlus
         private static readonly Random StylePick = new Random();
         private SplashStyle? _lastRandomStyle;
 
-        /// <summary>The game's style (its own, else the default from the settings; only the default with <paramref name="defaultStyle"/>); Random picks a different one each time.</summary>
+        /// <summary>The game's style (its own, else the default from the settings; only the default with <paramref name="defaultStyle"/>); Random avoids repeats when possible.</summary>
         private SplashStyle PickStyle(string gameId, bool defaultStyle = false)
         {
             SplashStyle wanted = defaultStyle ? _settings.Style : _settings.StyleForGame(gameId);
-            SplashStyle style = StyleList.Resolve(wanted, StylePick, _lastRandomStyle);
+            SplashStyle style = StyleList.Resolve(wanted, StylePick, _lastRandomStyle, _settings.FavoriteStyles);
             if (wanted == SplashStyle.Random)
             {
                 _lastRandomStyle = style;
@@ -431,7 +443,8 @@ namespace SplashAddonPlus
             return style;
         }
 
-        private void StartSplash(Game game, GameAction sourceAction, bool preview, System.Diagnostics.Stopwatch sinceRequest = null, bool defaultStyle = false)
+        private void StartSplash(Game game, GameAction sourceAction, bool preview, System.Diagnostics.Stopwatch sinceRequest = null,
+            bool defaultStyle = false, SplashStyle? previewStyle = null)
         {
             sinceRequest = sinceRequest ?? System.Diagnostics.Stopwatch.StartNew();
             long waitedForUi = sinceRequest.ElapsedMilliseconds;
@@ -471,6 +484,8 @@ namespace SplashAddonPlus
 
             // The splash size option applies to Desktop mode only; Fullscreen mode always fills the screen.
             bool desktop = PlayniteApi.ApplicationInfo.Mode == ApplicationMode.Desktop;
+            // Use the exact style shown, including an example chosen by Random.
+            var shownStyle = preview && previewStyle.HasValue ? previewStyle.Value : PickStyle(gameId, defaultStyle);
             var session = new SplashSession(game, new SplashSessionOptions
             {
                 Mode = mode,
@@ -481,16 +496,10 @@ namespace SplashAddonPlus
                 IgnoredProcessNames = (_settings.IgnoredProcessNames ?? new List<string>()).ToList(),
                 GameFolder = mode == SplashMode.AutoDetect ? ResolveGameFolder(game, sourceAction) : null,
                 DetectWindowedGames = _settings.DetectWindowedGames,
-                Appearance = new SplashAppearance
-                {
-                    LogoPosition = _settings.LogoPosition,
-                    LogoWidthPercent = _settings.LogoWidthPercent,
-                    BackgroundDimPercent = _settings.BackgroundDimPercent,
-                    Vignette = _settings.BackgroundVignette,
-                    Zoom = _settings.BackgroundZoom
-                },
+                Appearance = SplashAppearance.FromSettings(_settings),
                 Images = SplashImageSources.ForGame(game),
-                Style = PickStyle(gameId, defaultStyle),
+                // Replay the exact gallery sample, including Random, without changing the last launch's pick.
+                Style = shownStyle,
                 WindowFraction = desktop ? SplashWindowPlacement.Fraction(_settings.DesktopSplashSize) : 1.0,
                 WindowRect = desktop && _settings.DesktopSplashSize == DesktopSplashSize.PlayniteWindow ? PlayniteWindowRect() : null,
                 GameInfo = SplashGameInfo.FromGame(game, platform),
@@ -508,7 +517,10 @@ namespace SplashAddonPlus
 
             _session = session;
             LogInfo($"Showing splash for \"{game.Name}\" (mode: {mode}, duration: {duration} s).");
-            session.Show();
+            if (session.Show() && preview)
+            {
+                _galleryHistory?.MarkViewed(shownStyle);
+            }
         }
 
         /// <summary>

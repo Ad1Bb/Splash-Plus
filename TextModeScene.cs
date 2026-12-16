@@ -251,7 +251,7 @@ namespace SplashAddonPlus
                     KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.3 + 0.04 * k))));
             }
 
-            _dialogClip.BeginAnimation(RectangleGeometry.RectProperty, reveal);
+            _dialogClip.PlayAnimation(RectangleGeometry.RectProperty, reveal);
 
             for (int i = 0; i < _items.Count; i++)
             {
@@ -268,12 +268,12 @@ namespace SplashAddonPlus
                 slide.KeyFrames.Add(new DiscreteDoubleKeyFrame(from + (to - from) * k / 14, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.8 * k / 14))));
             }
 
-            _blockShift.BeginAnimation(TranslateTransform.XProperty, slide);
+            _blockShift.PlayAnimation(TranslateTransform.XProperty, slide);
 
             var blink = Steps((0, 1), (0.45, 0));
             blink.Duration = TimeSpan.FromSeconds(0.9);
             blink.RepeatBehavior = RepeatBehavior.Forever;
-            _cursor.BeginAnimation(UIElement.OpacityProperty, blink);
+            _cursor.PlayAnimation(UIElement.OpacityProperty, blink);
         }
 
         protected override void Close()
@@ -299,7 +299,7 @@ namespace SplashAddonPlus
                 if (loaded.Blobs != null)
                 {
                     _blobImage.Source = RenderBlobs(loaded.Blobs);
-                    _blobs.BeginAnimation(UIElement.OpacityProperty, Steps((0.125, 0.25), (0.25, 0.5), (0.375, 0.75), (0.5, 1)));
+                    _blobs.PlayAnimation(UIElement.OpacityProperty, Steps((0.125, 0.25), (0.25, 0.5), (0.375, 0.75), (0.5, 1)));
                 }
 
                 if (_cover != null && loaded.Cover != null)
@@ -312,7 +312,7 @@ namespace SplashAddonPlus
                             KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.08 * k))));
                     }
 
-                    _coverClip.BeginAnimation(RectangleGeometry.RectProperty, reveal);
+                    _coverClip.PlayAnimation(RectangleGeometry.RectProperty, reveal);
                 }
             });
         }

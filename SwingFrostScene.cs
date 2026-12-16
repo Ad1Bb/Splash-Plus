@@ -110,9 +110,9 @@ namespace SplashAddonPlus
 
             // Swings in: falls into place by the half, then +3°, −1°, 0° (1.5 s).
             const double delay = 0.15;
-            _frame.BeginAnimation(UIElement.OpacityProperty, Keys(delay, (0, 0, null), (0.75, 1, CubicOut)));
-            _drop.BeginAnimation(TranslateTransform.YProperty, Keys(delay, (0, -60, null), (0.75, 0, CubicOut)));
-            _swing.BeginAnimation(RotateTransform.AngleProperty, Keys(delay, (0, -10, null), (0.75, 3, CubicOut), (1.17, -1, SineInOut), (1.5, 0, SineInOut)));
+            _frame.PlayAnimation(UIElement.OpacityProperty, Keys(delay, (0, 0, null), (0.75, 1, CubicOut)));
+            _drop.PlayAnimation(TranslateTransform.YProperty, Keys(delay, (0, -60, null), (0.75, 0, CubicOut)));
+            _swing.PlayAnimation(RotateTransform.AngleProperty, Keys(delay, (0, -10, null), (0.75, 3, CubicOut), (1.17, -1, SineInOut), (1.5, 0, SineInOut)));
         }
 
         protected override void PlaceGlass()
@@ -154,9 +154,9 @@ namespace SplashAddonPlus
             if (_frame != null)
             {
                 // Tips the other way, then falls off its nail (700 ms).
-                _swing.BeginAnimation(RotateTransform.AngleProperty, Keys(0, (0.21, 4, SineOut), (0.7, -8, CubicIn)));
-                _drop.BeginAnimation(TranslateTransform.YProperty, Keys(0, (0.21, 0, null), (0.7, 50, CubicIn)));
-                _frame.BeginAnimation(UIElement.OpacityProperty, Keys(0, (0.21, 1, null), (0.7, 0, CubicIn)));
+                _swing.PlayAnimation(RotateTransform.AngleProperty, Keys(0, (0.21, 4, SineOut), (0.7, -8, CubicIn)));
+                _drop.PlayAnimation(TranslateTransform.YProperty, Keys(0, (0.21, 0, null), (0.7, 50, CubicIn)));
+                _frame.PlayAnimation(UIElement.OpacityProperty, Keys(0, (0.21, 1, null), (0.7, 0, CubicIn)));
             }
 
             Animate(_column, UIElement.OpacityProperty, null, 0, 0.4);

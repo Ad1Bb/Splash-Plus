@@ -102,6 +102,16 @@ namespace SplashAddonPlus
 
         public const string StyleSlateGloss = "Slate";
 
+        public const string StyleInset = "Inset";
+
+        public const string StyleWing = "Wing";
+
+        public const string StyleMasthead = "Masthead";
+
+        public const string StyleHaze = "Haze";
+
+        public const string StyleDiptych = "Diptych";
+
         // ----- Translated texts -----
 
         public static string SectionAutoDetect => T();
@@ -147,6 +157,27 @@ namespace SplashAddonPlus
         public static string StyleSlantHint => T();
         public static string StyleIrisGlossHint => T();
         public static string StyleSlateGlossHint => T();
+        public static string StyleInsetHint => T();
+        public static string StyleWingHint => T();
+        public static string StyleMastheadHint => T();
+        public static string StyleHazeHint => T();
+        public static string StyleDiptychHint => T();
+        public static string StyleGalleryTitle => T();
+        public static string GalleryGame => T();
+        public static string GalleryShuffle => T();
+        public static string GalleryGenerating => T();
+        public static string GalleryDone => T();
+        public static string GallerySample => T();
+        public static string GalleryAll => T();
+        public static string GalleryNew => T();
+        public static string GalleryNewBadge => T();
+        public static string GalleryNewHint => T();
+        public static string GalleryFavorites => T();
+        public static string GalleryLove => T();
+        public static string GalleryUnlove => T();
+        public static string GalleryFavoritesHint => T();
+        public static string GalleryFavoritesActive => T();
+        public static string GalleryReplay => T();
         public static string Preview => T();
         public static string PreviewTooltip => T();
         public static string PreviewNoGames => T();
@@ -251,7 +282,7 @@ namespace SplashAddonPlus
             ["StyleClassic"] = "Custom",
             ["StyleClassicHint"] = "The game's background and logo, set up with the options below.",
             ["StyleRandom"] = "Random",
-            ["StyleRandomHint"] = "A different ready-made style each time a game starts (Retro styles only when chosen).",
+            ["StyleRandomHint"] = "Picks from your favorite styles. If you have none, it uses the standard pool.",
             ["StyleCinemaHint"] = "Letterbox bars, drifting backdrop and a title revealed like a film opening.",
             ["StyleShowcaseHint"] = "The cover stands in the middle of the artwork with a reflection and a sheen.",
             ["StyleGalleryHint"] = "The artwork and the cover hang side by side on a dark wall under a spotlight.",
@@ -271,6 +302,27 @@ namespace SplashAddonPlus
             ["StyleSlantHint"] = "Two parallel glass slabs knock together; the cover sits at one tip.",
             ["StyleIrisGlossHint"] = "The art pulls into focus; the cover sits in a glossy smoked-glass disc.",
             ["StyleSlateGlossHint"] = "The art pulls into focus; a glossy smoked-glass slate slides in from the left.",
+            ["StyleInsetHint"] = "The art nearly fills the screen; a frosted glass plate with the cover slides into its corner.",
+            ["StyleWingHint"] = "A frosted glass wing slides over the left of the art, holding the cover and details.",
+            ["StyleMastheadHint"] = "Magazine look: a huge logo rests on the bottom edge of the art.",
+            ["StyleHazeHint"] = "The right part of the art melts into a frosted haze that holds the cover and details.",
+            ["StyleDiptychHint"] = "The art splits in two and the halves slide apart; a blurred column with the cover and details stands in the gap.",
+            ["StyleGalleryTitle"] = "Style gallery",
+            ["GalleryGame"] = "Preview game",
+            ["GalleryShuffle"] = "Pick a random game",
+            ["GalleryGenerating"] = "Generating previews",
+            ["GalleryDone"] = "Done",
+            ["GallerySample"] = "Abstract shapes",
+            ["GalleryAll"] = "All",
+            ["GalleryNew"] = "New",
+            ["GalleryNewBadge"] = "NEW!",
+            ["GalleryNewHint"] = "New styles disappear from this list after 5 seconds of viewing or a full preview.",
+            ["GalleryFavorites"] = "Favorites",
+            ["GalleryLove"] = "Add to favorites",
+            ["GalleryUnlove"] = "Remove from favorites",
+            ["GalleryFavoritesHint"] = "Use hearts to choose which styles appear in Playnite menus.",
+            ["GalleryFavoritesActive"] = "Your favorite styles appear in the Playnite menus.",
+            ["GalleryReplay"] = "Replay",
             ["Preview"] = "Preview",
             ["PreviewTooltip"] = "Shows the splash screen with a random game from your library.",
             ["PreviewNoGames"] = "Add a game to your library to see a preview.",

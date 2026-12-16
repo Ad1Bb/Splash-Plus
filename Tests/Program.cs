@@ -5,6 +5,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using Newtonsoft.Json;
 using SplashAddonPlus;
@@ -332,23 +333,150 @@ Check(StyleList.Designed.Length == Enum.GetValues(typeof(SplashStyle)).Length - 
       && !StyleList.Designed.Contains(SplashStyle.Classic) && !StyleList.Designed.Contains(SplashStyle.Random), "ready-made styles exclude Custom and Random");
 Check(StyleList.RandomPool.Length == StyleList.Designed.Length - 2
       && !StyleList.RandomPool.Contains(SplashStyle.TextMode) && !StyleList.RandomPool.Contains(SplashStyle.TextModeDark),
-      "Random leaves out both Retro styles");
+      "the default random pool leaves out both Retro styles");
 Check(StyleList.Designed.Select(StyleList.Name).SequenceEqual(StyleList.Designed.Select(StyleList.Name).OrderBy(n => n, StringComparer.OrdinalIgnoreCase)),
       "ready-made styles listed A–Z");
-Check(StyleList.Special.SequenceEqual(new[] { SplashStyle.Classic, SplashStyle.Random }), "Custom and Random on top");
-Check(StyleList.Resolve(SplashStyle.Plinth, new Random(1), SplashStyle.Plinth) == SplashStyle.Plinth, "a chosen style stays as it is");
-var rnd = new Random(7);
-SplashStyle? last = null;
-var seen = new HashSet<SplashStyle>();
-bool repeated = false;
-for (int i = 0; i < 2000; i++)
+Check(StyleList.Gallery.SequenceEqual(new[] { SplashStyle.Classic }.Concat(StyleList.Designed))
+      && !StyleList.Gallery.Contains(SplashStyle.Random), "gallery contains Custom and every concrete style, never Random");
+Check(!typeof(SplashStyle).Assembly.GetManifestResourceNames().Any(name =>
+    name.StartsWith("SplashAddonPlus.GalleryThumbnails.", StringComparison.OrdinalIgnoreCase)
+    || name.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase)), "no bundled game artwork");
+// Use a private throwaway folder. Do not touch the user's configuration or update timestamp.
+var historyFolder = Path.Combine(Path.GetTempPath(), "splashplus-gallery-" + Guid.NewGuid().ToString("N"));
+var historyFile = Path.Combine(historyFolder, "gallery-seen.json");
+var checkFile = Path.Combine(historyFolder, "update-check.txt");
+try
 {
-    SplashStyle picked = StyleList.Resolve(SplashStyle.Random, rnd, last);
-    repeated |= picked == last;
-    seen.Add(picked);
-    last = picked;
+    var warnings = new List<string>();
+    GalleryHistory OpenHistory(bool hadSettings) => new GalleryHistory(historyFolder, hadSettings, warnings.Add);
+    Check(OpenHistory(false).Count == 0 && File.Exists(historyFile), "new installation starts with no gallery badges");
+    Check(OpenHistory(true).Count == 0, "saving settings after a first install does not turn it into an upgrade");
+    File.Delete(historyFile);
+    File.WriteAllText(checkFile, "existing installation");
+    Check(OpenHistory(false).Count == 5, "old install without settings is recognized by its update timestamp");
+    File.Delete(checkFile);
+    Check(OpenHistory(false).Count == 5, "restart before opening the gallery preserves pending badges");
+    File.Delete(historyFile);
+    var history = OpenHistory(true);
+    var additions = new HashSet<SplashStyle> { SplashStyle.Diptych, SplashStyle.Haze, SplashStyle.Inset, SplashStyle.Masthead, SplashStyle.Wing };
+    Check(additions.SetEquals(StyleList.Gallery.Where(history.IsNew)) && !history.IsNew(SplashStyle.Random),
+        "only styles added after the 2.3 gallery baseline are new on upgrade");
+    int viewed = 0;
+    history.Viewed += style => viewed++;
+    string beforeViewing = File.ReadAllText(historyFile);
+    history.MarkViewed(SplashStyle.Cinema);
+    history.MarkViewed(SplashStyle.Random);
+    Check(viewed == 0 && File.ReadAllText(historyFile) == beforeViewing, "old styles and the Random mode do not create history entries");
+    history.MarkViewed(SplashStyle.Diptych);
+    history.MarkViewed(SplashStyle.Diptych);
+    history.MarkViewed(SplashStyle.Wing);
+    var reopenedHistory = OpenHistory(true);
+    Check(viewed == 2 && reopenedHistory.Count == 3 && !reopenedHistory.IsNew(SplashStyle.Wing)
+        && !reopenedHistory.IsNew(SplashStyle.Diptych), "seen styles persist individually and only raise one event");
+    foreach (var addition in additions) reopenedHistory.MarkViewed(addition);
+    Check(OpenHistory(true).Count == 0 && warnings.Count == 0, "no badges come back on restart or a bugfix release");
+    File.WriteAllText(historyFile, "{\"Retired\":\"2.1\",\"Wing\":\"2.4\",\"Haze\":null}");
+    var upgradedHistory = OpenHistory(true);
+    Check(upgradedHistory.Count == 3 && !upgradedHistory.IsNew(SplashStyle.Wing)
+        && !upgradedHistory.IsNew(SplashStyle.Haze) && upgradedHistory.IsNew(SplashStyle.Masthead),
+        "only added styles get badges in the next batch, even when a previous style went unseen");
+    Check(OpenHistory(true).Count == 3, "the current batch survives restarting with retired styles in history");
+    File.WriteAllText(historyFile, "bad JSON");
+    var recovered = OpenHistory(true);
+    recovered.MarkViewed(SplashStyle.Inset);
+    Check(warnings.Count == 1 && OpenHistory(true).Count == 4, "damaged gallery history is isolated and can be saved again");
 }
-Check(!repeated && seen.SetEquals(StyleList.RandomPool), "Random reaches every style of its pool, never twice in a row");
+finally
+{
+    File.Delete(historyFile);
+    File.Delete(historyFile + ".tmp");
+    File.Delete(checkFile);
+    if (Directory.Exists(historyFolder)) Directory.Delete(historyFolder);
+}
+
+void CheckRandomPool(HashSet<SplashStyle> liked, SplashStyle[] expected, string description)
+{
+    var rnd = new Random(7);
+    SplashStyle? last = null;
+    var seen = new HashSet<SplashStyle>();
+    bool repeated = false;
+    for (int i = 0; i < 2000; i++)
+    {
+        SplashStyle picked = StyleList.Resolve(SplashStyle.Random, rnd, last, liked);
+        repeated |= picked == last;
+        seen.Add(picked);
+        last = picked;
+    }
+    Check(seen.SetEquals(expected) && (expected.Length == 1 || !repeated), description);
+}
+
+var likedStyles = new HashSet<SplashStyle>();
+CheckRandomPool(likedStyles, StyleList.RandomPool, "Random without favorites reaches the full pool without repeats");
+likedStyles.Add(SplashStyle.Random);
+CheckRandomPool(likedStyles, StyleList.RandomPool, "pinning only Random still uses the full pool");
+likedStyles.Add(SplashStyle.Wing);
+CheckRandomPool(likedStyles, new[] { SplashStyle.Wing }, "one favorite always wins even when Random is pinned");
+likedStyles.Add(SplashStyle.Diptych);
+CheckRandomPool(likedStyles, new[] { SplashStyle.Wing, SplashStyle.Diptych }, "two favorites alternate without picking Random itself");
+Check(StyleList.Resolve(SplashStyle.Plinth, new Random(1), SplashStyle.Plinth, likedStyles) == SplashStyle.Plinth,
+    "a fixed style is unaffected by favorites");
+likedStyles.Remove(SplashStyle.Random);
+likedStyles.UnionWith(new[] { SplashStyle.Classic, SplashStyle.TextMode, SplashStyle.TextModeDark });
+CheckRandomPool(likedStyles, new[] { SplashStyle.Wing, SplashStyle.Diptych, SplashStyle.Classic, SplashStyle.TextMode, SplashStyle.TextModeDark },
+    "Random draws only favorites including explicitly liked Custom and Retro, never twice in a row");
+
+// Favorites limit the two Playnite menus, not the current selection or the gallery.
+var favorites = JsonConvert.DeserializeObject<SplashAddonSettings>(oldJson);
+var allStyles = new[] { SplashStyle.Random, SplashStyle.Classic }.Concat(StyleList.Designed).Cast<SplashStyle?>().ToArray();
+var gameStyles = new SplashStyle?[] { SplashStyle.Random, null }.Concat(allStyles.Skip(1)).ToArray();
+Check(favorites.FavoriteStyles.Count == 0 && favorites.MenuStyles(false).SequenceEqual(allStyles)
+      && favorites.MenuStyles(true).SequenceEqual(gameStyles), "Random leads both menus even without favorites");
+favorites.Style = SplashStyle.Focus;
+favorites.SetGameStyle(new[] { "g1" }, SplashStyle.Wing);
+favorites.BeginEdit();
+favorites.FavoriteStyles.Add(SplashStyle.Random);
+Check(favorites.MenuStyles(false).SequenceEqual(allStyles) && favorites.MenuStyles(true).SequenceEqual(gameStyles)
+      && favorites.FavoriteStyleNames.Length == 0, "a legacy Random heart alone cannot filter either menu or persist");
+var legacyRandom = JsonConvert.DeserializeObject<SplashAddonSettings>(@"{""Style"":""Random"",""FavoriteStyles"":[""Random""]}");
+Check(legacyRandom.Style == SplashStyle.Random && legacyRandom.FavoriteStyles.Count == 0
+      && legacyRandom.MenuStyles(false).SequenceEqual(allStyles) && legacyRandom.MenuStyles(true).SequenceEqual(gameStyles),
+    "a saved Random selection survives removal of its old heart");
+legacyRandom.FavoriteStyleNames = new[] { "Random", "Wing", "Cinema" };
+Check(legacyRandom.FavoriteStyleNames.SequenceEqual(new[] { "Cinema", "Wing" })
+      && legacyRandom.MenuStyles(false).SequenceEqual(new SplashStyle?[] { SplashStyle.Random, SplashStyle.Cinema, SplashStyle.Wing }),
+    "legacy Random mixed with favorites only drops the obsolete heart");
+favorites.CancelEdit();
+Check(favorites.FavoriteStyles.Count == 0, "Cancel clears newly added favorites");
+favorites.BeginEdit();
+favorites.FavoriteStyles.UnionWith(new[] { SplashStyle.Haze, SplashStyle.Cinema });
+Check(favorites.MenuStyles(false).SequenceEqual(new SplashStyle?[] { SplashStyle.Random, SplashStyle.Cinema, SplashStyle.Haze })
+      && favorites.MenuStyles(true).SequenceEqual(new SplashStyle?[] { SplashStyle.Random, null, SplashStyle.Cinema, SplashStyle.Haze }),
+    "Random is always first without a heart and only favorite looks follow in alphabetical order");
+Check(StyleList.Choices(false).SequenceEqual(allStyles) && StyleList.Choices(true).SequenceEqual(gameStyles),
+    "settings pickers keep all styles and put Random first");
+favorites.FavoriteStyles.Add(SplashStyle.Classic);
+favorites.EndEdit();
+Check(typeof(SplashAddonSettings).GetProperty(nameof(SplashAddonSettings.FavoriteStyleNames))
+      is { GetMethod.IsPublic: true, SetMethod.IsPublic: true },
+    "Playnite can read and write favorites through a public settings property");
+string favoritesJson = JsonConvert.SerializeObject(favorites);
+favorites = JsonConvert.DeserializeObject<SplashAddonSettings>(favoritesJson);
+Check(favoritesJson.Contains("\"FavoriteStyles\":[\"Classic\",\"Cinema\",\"Haze\"]")
+      && favorites.MenuStyles(true).SequenceEqual(new SplashStyle?[] { SplashStyle.Random, null, SplashStyle.Classic, SplashStyle.Cinema, SplashStyle.Haze })
+      && favorites.MenuStyles(false).SequenceEqual(new SplashStyle?[] { SplashStyle.Random, SplashStyle.Classic, SplashStyle.Cinema, SplashStyle.Haze }),
+    "favorites persist by name and even Custom follows Random");
+favorites.BeginEdit();
+favorites.FavoriteStyles.Clear();
+favorites.CancelEdit();
+Check(favorites.FavoriteStyles.Count == 3 && favorites.Style == SplashStyle.Focus && favorites.StyleForGame("g1") == SplashStyle.Wing,
+    "Cancel restores favorites without changing hidden default and game selections");
+favorites.FavoriteStyles.Clear();
+Check(favorites.MenuStyles(false).SequenceEqual(allStyles), "removing the last favorite restores both menus");
+var obsolete = JsonConvert.DeserializeObject<SplashAddonSettings>(@"{""FavoriteStyles"":[""Island"",null,1,""wing"",""Wing""]}");
+Check(obsolete.FavoriteStyles.SetEquals(new[] { SplashStyle.Wing }), "removed and duplicate favorites cannot silently select Custom");
+Check(JsonConvert.DeserializeObject<SplashAddonSettings>("{\"FavoriteStyles\":null}").MenuStyles(false).SequenceEqual(allStyles)
+      && JsonConvert.DeserializeObject<SplashAddonSettings>("{\"FavoriteStyles\":[\"Island\"]}").MenuStyles(false).SequenceEqual(allStyles),
+    "empty or obsolete favorites restore the full menu");
 
 // Splash size in Desktop mode
 Check(new SplashAddonSettings().DesktopSplashSize == DesktopSplashSize.FullScreen
@@ -530,6 +658,52 @@ foreach (string code in new[] { "de_DE", "fr_FR", "es_ES", "it_IT", "pt_BR", "pl
           && !string.IsNullOrEmpty(preview) && preview != Loc.MenuDefaultStylePreview && preview.Length <= 30, $"main menu texts translated ({code})");
 }
 Check(Loc.MenuDefaultStyle == "Default style" && Loc.MenuDefaultStylePreview == "Default style preview", "main menu texts in English");
+// Settings palette: adapts to dark/light Playnite themes, keeps contrast, falls back when resources are missing.
+{
+    var fb = SettingsColors.FromTheme(null, 0xFFFFFF, 0xAAAAAA, 0x55CDFF);
+    Check(fb.SameAs(SettingsColors.Fallback) && !fb.IsLight && fb.Canvas == 0x191919 && fb.Surface == 0x222222 && fb.Accent == 0xEEEEEE && fb.OnAccent == 0x191919,
+        "settings theme: missing background falls back to built-in dark palette");
+
+    var def = SettingsColors.FromTheme(0x0D1225, 0xF2F2F2, 0xA3A3A3, 0x55CDFF);
+    Check(!def.IsLight && def.Canvas == 0x0D1225 && def.Ink == 0xF2F2F2 && def.Soft == 0xA3A3A3 && def.Accent == 0x55CDFF
+          && def.Surface != def.Canvas && SettingsColors.Contrast(def.OnAccent, def.Accent) >= 7.0
+          && SettingsColors.Contrast(def.Ink, def.Surface) >= 7.0,
+        "settings theme: Playnite Default dark blue palette");
+
+    var glass = SettingsColors.FromTheme(0x191919, 0xFFFFFF, 0xC8C8C8, 0xFFFFFF);
+    Check(!glass.IsLight && glass.Canvas == 0x191919 && glass.Accent == 0xFFFFFF && glass.AccentHover != glass.Accent
+          && SettingsColors.Contrast(glass.OnAccent, glass.Accent) >= 12.0,
+        "settings theme: Glassnite monochrome dark palette");
+
+    var light = SettingsColors.FromTheme(0xF3F3F3, 0x1B1B1B, 0x5F5F5F, 0x005FB8);
+    Check(light.IsLight && light.Canvas == 0xF3F3F3 && light.Ink == 0x1B1B1B && light.Soft == 0x5F5F5F && light.Accent == 0x005FB8
+          && light.OnAccent == 0xFFFFFF && SettingsColors.Contrast(light.OnAccent, light.Accent) >= 4.5
+          && SettingsColors.Contrast(light.NewStyle, light.Surface) >= 4.0
+          && SettingsColors.Contrast(light.Focus, light.Surface) >= 7.0,
+        "settings theme: Fluent 11 light palette");
+
+    var pureWhite = SettingsColors.FromTheme(0xFFFFFF, 0x111111, null, 0x2266CC);
+    Check(pureWhite.IsLight && pureWhite.Surface != 0xFFFFFF && SettingsColors.Contrast(pureWhite.Soft, pureWhite.Surface) >= 4.5,
+        "settings theme: pure white background separates cards and derives muted text");
+
+    var broken = SettingsColors.FromTheme(0x101010, 0x181818, 0x121212, 0x141414);
+    Check(!broken.IsLight && SettingsColors.Contrast(broken.Ink, broken.Surface) >= 7.0
+          && SettingsColors.Contrast(broken.Soft, broken.Surface) >= 4.5
+          && SettingsColors.Contrast(broken.Accent, broken.Surface) >= 7.0
+          && broken.Accent == 0xEEEEEE,
+        "settings theme: low-contrast dark theme values fall back to neutral gray");
+
+    var lightFallback = SettingsColors.FromTheme(0xF3F3F3, null, null, null);
+    Check(lightFallback.IsLight
+          && ((lightFallback.Accent >> 16) & 0xFF) == ((lightFallback.Accent >> 8) & 0xFF)
+          && ((lightFallback.Accent >> 8) & 0xFF) == (lightFallback.Accent & 0xFF)
+          && SettingsColors.Contrast(lightFallback.Accent, lightFallback.Surface) >= 7.0,
+        "settings theme: missing light accent falls back to neutral gray, never blue");
+
+    int blended = SettingsColors.BlendOver(0x252525, 0xCC, 0xFFFFFF);
+    Check(blended == 0xD3D3D3, $"settings theme: semi-transparent text blends over canvas (0x{blended:X6})");
+}
+
 // Warm-up: compiling the add-on's methods ahead never throws, even where some of them cannot be prepared.
 int warmed = -1;
 try { warmed = CodeWarmUp.CompileAll(typeof(UpdateCheck).Assembly); } catch { warmed = -2; }

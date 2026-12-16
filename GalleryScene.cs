@@ -150,7 +150,7 @@ namespace SplashAddonPlus
             flicker.KeyFrames.Add(new LinearDoubleKeyFrame(0.6, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(144))));
             flicker.KeyFrames.Add(new LinearDoubleKeyFrame(0.2, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(240))));
             flicker.KeyFrames.Add(new LinearDoubleKeyFrame(1.0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(1200))));
-            _spotlight.BeginAnimation(UIElement.OpacityProperty, flicker);
+            _spotlight.PlayAnimation(UIElement.OpacityProperty, flicker);
 
             // Hung on the wall: lands, bounces back a little and settles (the right one mirrored, from below).
             Hang(_left, _leftShift, -1);
@@ -176,7 +176,7 @@ namespace SplashAddonPlus
             drop.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.55)), QuadIn));
             drop.KeyFrames.Add(new EasingDoubleKeyFrame(side * BounceHeight, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.75)), QuadOut));
             drop.KeyFrames.Add(new EasingDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.97)), QuadIn));
-            shift.BeginAnimation(TranslateTransform.YProperty, drop);
+            shift.PlayAnimation(TranslateTransform.YProperty, drop);
         }
 
         protected override void Close()
@@ -185,7 +185,7 @@ namespace SplashAddonPlus
             var off = new DoubleAnimationUsingKeyFrames();
             off.KeyFrames.Add(new DiscreteDoubleKeyFrame(0.5, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(110))));
             off.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromMilliseconds(220))));
-            _spotlight.BeginAnimation(UIElement.OpacityProperty, off);
+            _spotlight.PlayAnimation(UIElement.OpacityProperty, off);
 
             // The pair parts: the left one up, the right one down. A lone picture sinks a little.
             Leave(_left, _leftShift, Pair ? -24 : 24);

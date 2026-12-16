@@ -41,8 +41,13 @@ namespace SplashAddonPlus
         Slant,
         IrisGloss,
         SlateGloss,
+        Inset,
+        Wing,
+        Masthead,
+        Haze,
+        Diptych,
 
-        /// <summary>Not a look of its own: one of the ready-made styles, picked anew for every splash screen.</summary>
+        /// <summary>Pick a look for each splash screen, using the user’s favorites when available.</summary>
         Random
     }
 
@@ -129,22 +134,19 @@ namespace SplashAddonPlus
         public static bool Customizable(SplashStyle style) => style == SplashStyle.Classic;
     }
 
-    /// <summary>Style names and the order they are listed in: Custom and Random first, then the ready-made styles A–Z.</summary>
+    /// <summary>Style names, gallery order, menu choices and random selection.</summary>
     internal static class StyleList
     {
-        /// <summary>Listed above the line: the style you set up yourself, and the random pick.</summary>
-        public static readonly SplashStyle[] Special = { SplashStyle.Classic, SplashStyle.Random };
-
         /// <summary>The ready-made styles in alphabetical order of their names.</summary>
         public static readonly SplashStyle[] Designed = ((SplashStyle[])Enum.GetValues(typeof(SplashStyle)))
-            .Where(style => Array.IndexOf(Special, style) < 0)
+            .Where(style => style != SplashStyle.Classic && style != SplashStyle.Random)
             .OrderBy(Name, StringComparer.OrdinalIgnoreCase)
             .ToArray();
 
-        /// <summary>
-        /// What Random picks from: the ready-made styles except the two Retro text screens, which look nothing like
-        /// the rest and are shown only when chosen.
-        /// </summary>
+        // Only concrete styles can have a gallery tile or a heart. Random is a menu mode.
+        public static readonly SplashStyle[] Gallery = new[] { SplashStyle.Classic }.Concat(Designed).ToArray();
+
+        /// <summary>The default pool. Custom and Retro are eligible only when explicitly favorited.</summary>
         public static readonly SplashStyle[] RandomPool = Designed
             .Where(style => style != SplashStyle.TextMode && style != SplashStyle.TextModeDark)
             .ToArray();
@@ -174,23 +176,52 @@ namespace SplashAddonPlus
                 case SplashStyle.Slant: return Loc.StyleSlant;
                 case SplashStyle.IrisGloss: return Loc.StyleIrisGloss;
                 case SplashStyle.SlateGloss: return Loc.StyleSlateGloss;
+                case SplashStyle.Inset: return Loc.StyleInset;
+                case SplashStyle.Wing: return Loc.StyleWing;
+                case SplashStyle.Masthead: return Loc.StyleMasthead;
+                case SplashStyle.Haze: return Loc.StyleHaze;
+                case SplashStyle.Diptych: return Loc.StyleDiptych;
                 default: return style.ToString();
             }
         }
 
-        /// <summary>
-        /// The style to show: <paramref name="style"/> itself, or for Random one from <see cref="RandomPool"/>, never the
-        /// same as <paramref name="last"/> (the previous random pick) so two splash screens in a row always differ.
-        /// </summary>
-        public static SplashStyle Resolve(SplashStyle style, System.Random random, SplashStyle? last)
+        // Menus and pickers always start with Random. The game override reset follows it.
+        // Favorites filter only the actual styles in Playnite menus, never the settings pickers.
+        public static IEnumerable<SplashStyle?> Choices(bool withDefault, ISet<SplashStyle> favorites = null)
+        {
+            yield return SplashStyle.Random;
+            if (withDefault) yield return null;
+            bool filtered = favorites != null && favorites.Any(s => s != SplashStyle.Random);
+            foreach (var style in Gallery)
+            {
+                if (!filtered || favorites.Contains(style))
+                    yield return style;
+            }
+        }
+
+        // Ignore legacy hearts on the Random mode itself.
+        public static SplashStyle[] RandomChoices(ISet<SplashStyle> favorites)
+        {
+            if (favorites == null || favorites.Count == 0) return RandomPool;
+            var choices = favorites.Where(s => s != SplashStyle.Random).ToArray();
+            return choices.Length > 0 ? choices : RandomPool;
+        }
+
+        public static SplashStyle Resolve(SplashStyle style, System.Random random, SplashStyle? last,
+            ISet<SplashStyle> favorites)
         {
             if (style != SplashStyle.Random)
             {
                 return style;
             }
 
-            SplashStyle[] pool = RandomPool.Where(s => s != last).ToArray();
-            return pool[random.Next(pool.Length)];
+            var pool = RandomChoices(favorites);
+            if (pool.Length == 1) return pool[0];
+
+            // Skip the previous pick without changing the pool or retrying random draws.
+            int skip = last.HasValue ? Array.IndexOf(pool, last.Value) : -1;
+            int index = random.Next(skip < 0 ? pool.Length : pool.Length - 1);
+            return pool[skip >= 0 && index >= skip ? index + 1 : index];
         }
     }
 

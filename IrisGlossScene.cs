@@ -261,13 +261,13 @@ namespace SplashAddonPlus
 
             // The ring draws itself and turns; the point of light speeds up and slows down on each lap.
             Animate(_ringLine, Shape.StrokeDashOffsetProperty, _ringLine.StrokeDashOffset, 0, 1.6, 1.1, SineInOut);
-            _ringTurn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(40))
+            _ringTurn.PlayAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(40))
             {
                 BeginTime = TimeSpan.FromSeconds(1.1),
                 RepeatBehavior = RepeatBehavior.Forever
             });
             Animate(_light, UIElement.OpacityProperty, 0, 1, 0.8, 2.6);
-            _lightTurn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(7))
+            _lightTurn.PlayAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, 360, TimeSpan.FromSeconds(7))
             {
                 BeginTime = TimeSpan.FromSeconds(2.6),
                 EasingFunction = SineInOut,

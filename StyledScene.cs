@@ -253,6 +253,11 @@ namespace SplashAddonPlus
         /// <summary>Loads images off the UI thread, then applies them on it.</summary>
         protected void LoadInBackground<T>(Func<T> load, Action<T> apply) where T : class
         {
+            if (GalleryRenderer.Current != null)
+            {
+                apply(load());
+                return;
+            }
             Task.Run(load).ContinueWith(task =>
             {
                 T result = task.Status == TaskStatus.RanToCompletion ? task.Result : null;
@@ -274,7 +279,7 @@ namespace SplashAddonPlus
             {
                 DecideLogo(_arrivedLogo);
             }
-            else
+            else if (GalleryRenderer.Current == null)
             {
                 _logoTimer = new DispatcherTimer { Interval = LogoWait };
                 _logoTimer.Tick += (s, e) => DecideLogo(null);
@@ -353,7 +358,7 @@ namespace SplashAddonPlus
 
         private void TryStart()
         {
-            if (!_started && _root.IsLoaded && StageWidth > 0)
+            if (!_started && (_root.IsLoaded || GalleryRenderer.Current != null) && StageWidth > 0)
             {
                 _started = true;
                 _shownAt = Now();
@@ -368,7 +373,7 @@ namespace SplashAddonPlus
             {
                 action();
             }
-            catch (Exception ex)
+            catch (Exception ex) when (GalleryRenderer.Current == null)
             {
                 Logger.Error(ex, "Splash screen style error.");
             }
@@ -418,7 +423,7 @@ namespace SplashAddonPlus
         /// <summary>Sets an element's opacity to <paramref name="value"/> at the given second (an instant cut).</summary>
         public static void CutTo(UIElement element, double value, double atSecond)
         {
-            element.BeginAnimation(UIElement.OpacityProperty, Steps((atSecond, value)));
+            element.PlayAnimation(UIElement.OpacityProperty, Steps((atSecond, value)));
         }
 
         /// <summary>
@@ -483,7 +488,7 @@ namespace SplashAddonPlus
                 animation.Completed += (s, e) => completed();
             }
 
-            target.BeginAnimation(property, animation);
+            target.PlayAnimation(property, animation);
         }
 
         /// <summary>
@@ -494,7 +499,7 @@ namespace SplashAddonPlus
             double seconds, double delay)
         {
             target.SetValue(property, from);
-            ((IAnimatable)target).BeginAnimation(property, Keys(delay,
+            ((IAnimatable)target).PlayAnimation(property, Keys(delay,
                 (0, from, null), (0.6 * seconds, overshoot, CubicOut), (seconds, to, SineInOut)));
         }
 
@@ -536,7 +541,7 @@ namespace SplashAddonPlus
                 RepeatBehavior = RepeatBehavior.Forever
             };
             Timeline.SetDesiredFrameRate(animation, frameRate);
-            target.BeginAnimation(property, animation);
+            target.PlayAnimation(property, animation);
         }
 
         /// <summary>Fades an element in.</summary>
@@ -550,6 +555,12 @@ namespace SplashAddonPlus
         /// <paramref name="radiusShare"/> is the blur radius as a share of the image height.
         /// </summary>
         public static BitmapSource Blur(BitmapSource image, double radiusShare)
+        {
+            return GalleryRenderer.Current == null || image == null
+                ? RenderBlur(image, radiusShare) : GalleryRenderer.Current.Blur(image, radiusShare);
+        }
+
+        internal static BitmapSource RenderBlur(BitmapSource image, double radiusShare)
         {
             if (image == null)
             {

@@ -191,7 +191,7 @@ namespace SplashAddonPlus
                 };
                 if (!_coverLoadFinished)
                 {
-                    _shimmerShift.BeginAnimation(TranslateTransform.XProperty, shimmer);
+                    _shimmerShift.PlayAnimation(TranslateTransform.XProperty, shimmer);
                 }
             }
             else
@@ -279,7 +279,7 @@ namespace SplashAddonPlus
         private void StopShimmer()
         {
             Animate(_shimmer, UIElement.OpacityProperty, null, 0, 0.4, 0, null,
-                () => _shimmerShift.BeginAnimation(TranslateTransform.XProperty, null));
+                () => _shimmerShift.PlayAnimation(TranslateTransform.XProperty, null));
         }
 
         /// <summary>Every 8 s the sheen sweeps across the cover in 1.6 s, then rests off the frame.</summary>
@@ -294,7 +294,7 @@ namespace SplashAddonPlus
             };
             sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-offFrame, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             sweep.KeyFrames.Add(new EasingDoubleKeyFrame(offFrame, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.6)), SineInOut));
-            _sheenShift.BeginAnimation(TranslateTransform.XProperty, sweep);
+            _sheenShift.PlayAnimation(TranslateTransform.XProperty, sweep);
         }
 
         private sealed class Loaded

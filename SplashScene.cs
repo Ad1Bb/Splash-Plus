@@ -21,6 +21,15 @@ namespace SplashAddonPlus
         public int BackgroundDimPercent { get; set; }
         public bool Vignette { get; set; }
         public bool Zoom { get; set; }
+
+        public static SplashAppearance FromSettings(SplashAddonSettings settings) => new SplashAppearance
+        {
+            LogoPosition = settings.LogoPosition,
+            LogoWidthPercent = settings.LogoWidthPercent,
+            BackgroundDimPercent = settings.BackgroundDimPercent,
+            Vignette = settings.BackgroundVignette,
+            Zoom = settings.BackgroundZoom
+        };
     }
 
     /// <summary>Where the splash images of one game come from (file paths or URLs, any of them may be null).</summary>
@@ -191,7 +200,7 @@ namespace SplashAddonPlus
             int logoWidth = Math.Max(1, width * logoPercent / 100);
             int logoHeight = (int)(height * LogoMaxHeightShare);
 
-            Task.Run(() =>
+            LoadedImages Load()
             {
                 var loaded = new LoadedImages
                 {
@@ -210,7 +219,15 @@ namespace SplashAddonPlus
                 }
 
                 return loaded;
-            }).ContinueWith(task =>
+            }
+
+            if (GalleryRenderer.Current != null)
+            {
+                Apply(Load());
+                return;
+            }
+
+            Task.Run(Load).ContinueWith(task =>
             {
                 if (task.Status != TaskStatus.RanToCompletion)
                 {
@@ -250,8 +267,8 @@ namespace SplashAddonPlus
                         {
                             EasingFunction = new SineEase { EasingMode = EasingMode.EaseOut }
                         };
-                        _zoom.BeginAnimation(ScaleTransform.ScaleXProperty, zoom);
-                        _zoom.BeginAnimation(ScaleTransform.ScaleYProperty, zoom);
+                        _zoom.PlayAnimation(ScaleTransform.ScaleXProperty, zoom);
+                        _zoom.PlayAnimation(ScaleTransform.ScaleYProperty, zoom);
                     }
                 }
 
@@ -324,7 +341,7 @@ namespace SplashAddonPlus
 
         private static void FadeIn(UIElement element)
         {
-            element.BeginAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, ImageFade));
+            element.PlayAnimation(UIElement.OpacityProperty, new DoubleAnimation(0.0, 1.0, ImageFade));
         }
 
         private static int Clamp(int value, int min, int max) => Math.Max(min, Math.Min(max, value));

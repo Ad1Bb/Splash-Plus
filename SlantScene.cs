@@ -206,11 +206,11 @@ namespace SplashAddonPlus
             StartLens();
 
             // One movement: speeding into the hit (gap closed), then bouncing back out to the gap.
-            _leftShift.BeginAnimation(TranslateTransform.XProperty, Knock(-_travel, GapAcross / 2));
-            _rightShift.BeginAnimation(TranslateTransform.XProperty, Knock(_travel, -GapAcross / 2));
+            _leftShift.PlayAnimation(TranslateTransform.XProperty, Knock(-_travel, GapAcross / 2));
+            _rightShift.PlayAnimation(TranslateTransform.XProperty, Knock(_travel, -GapAcross / 2));
             Animate(_left, UIElement.OpacityProperty, 0, 1, 0.33, 0.8);
             Animate(_right, UIElement.OpacityProperty, 0, 1, 0.33, 0.8);
-            _flash.BeginAnimation(UIElement.OpacityProperty, Keys(1.53, (0, 0, null), (0.0675, 0.9, null), (0.45, 0, null)));
+            _flash.PlayAnimation(UIElement.OpacityProperty, Keys(1.53, (0, 0, null), (0.0675, 0.9, null), (0.45, 0, null)));
 
             if (_tip != null)
             {

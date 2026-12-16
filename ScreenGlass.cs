@@ -152,7 +152,7 @@ namespace SplashAddonPlus
                     continue;
                 }
 
-                _drift.BeginAnimation(property, new DoubleAnimation(0, to, TimeSpan.FromSeconds(seconds))
+                _drift.PlayAnimation(property, new DoubleAnimation(0, to, TimeSpan.FromSeconds(seconds))
                 {
                     BeginTime = TimeSpan.FromSeconds(delay),
                     EasingFunction = SineInOut,
@@ -245,7 +245,7 @@ namespace SplashAddonPlus
             };
             animation.KeyFrames.Add(new DiscreteDoubleKeyFrame(-1.3 * width, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             animation.KeyFrames.Add(new EasingDoubleKeyFrame(1.3 * width, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(sweep)), SineInOut));
-            shift.BeginAnimation(TranslateTransform.XProperty, animation);
+            shift.PlayAnimation(TranslateTransform.XProperty, animation);
         }
     }
 }

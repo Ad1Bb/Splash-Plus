@@ -27,6 +27,16 @@ namespace SplashAddonPlus
         /// <summary>The first score above 0 of critic, community and user score (0–100), or null.</summary>
         public int? Score { get; set; }
 
+        /// <summary>Month and day of the release, when the library knows them.</summary>
+        public int? ReleaseMonth { get; set; }
+        public int? ReleaseDay { get; set; }
+
+        /// <summary>The first score above 0 of the critic and community scores (the game's, never the player's own), or null.</summary>
+        public int? CriticScore { get; set; }
+
+        /// <summary>The first publisher.</summary>
+        public string Publisher { get; set; }
+
         /// <summary>Reads the details of a game; fields that cannot be read stay empty.</summary>
         public static SplashGameInfo FromGame(Game game, string platform)
         {
@@ -43,6 +53,10 @@ namespace SplashAddonPlus
             info.Library = Safe(() => game.Source?.Name);
             info.Playtime = Safe(() => game.Playtime);
             info.Score = Safe(() => new[] { game.CriticScore, game.CommunityScore, game.UserScore }.FirstOrDefault(s => s > 0));
+            info.ReleaseMonth = Safe(() => game.ReleaseDate?.Month);
+            info.ReleaseDay = Safe(() => game.ReleaseDate?.Day);
+            info.CriticScore = Safe(() => new[] { game.CriticScore, game.CommunityScore }.FirstOrDefault(s => s > 0));
+            info.Publisher = Safe(() => game.Publishers?.FirstOrDefault()?.Name);
             return info;
         }
 
@@ -115,6 +129,62 @@ namespace SplashAddonPlus
             }
 
             return Math.Max(0.55, Math.Min(1.0, imageAspect.Value));
+        }
+
+        /// <summary>
+        /// A date as a value in the language's own short form ("Oct 24, 2019", "24 paź 2019", "2019年10月24日");
+        /// with only the month known "Oct 2019", with only the year "2019"; null without a year.
+        /// </summary>
+        public static string Date(int? year, int? month, int? day, string language)
+        {
+            if (year == null || year < 1 || year > 9999)
+            {
+                return null;
+            }
+
+            if (month == null || month < 1 || month > 12)
+            {
+                return year.Value.ToString(System.Globalization.CultureInfo.InvariantCulture);
+            }
+
+            System.Globalization.CultureInfo culture = Culture(language);
+            bool withDay = day != null && day >= 1 && day <= DateTime.DaysInMonth(year.Value, month.Value);
+            var date = new DateTime(year.Value, month.Value, withDay ? day.Value : 1);
+            string pattern;
+            switch (language)
+            {
+                case "en": pattern = withDay ? "MMM d, yyyy" : "MMM yyyy"; break;
+                case "zh": pattern = withDay ? "yyyy年M月d日" : "yyyy年M月"; break;
+                default: pattern = withDay ? "d MMM yyyy" : "MMM yyyy"; break;
+            }
+
+            return date.ToString(pattern, culture);
+        }
+
+        private static System.Globalization.CultureInfo Culture(string language)
+        {
+            string name;
+            switch (language)
+            {
+                case "de": name = "de-DE"; break;
+                case "fr": name = "fr-FR"; break;
+                case "es": name = "es-ES"; break;
+                case "it": name = "it-IT"; break;
+                case "pt": name = "pt-BR"; break;
+                case "pl": name = "pl-PL"; break;
+                case "ru": name = "ru-RU"; break;
+                case "zh": name = "zh-CN"; break;
+                default: name = "en-US"; break;
+            }
+
+            try
+            {
+                return System.Globalization.CultureInfo.GetCultureInfo(name);
+            }
+            catch (System.Globalization.CultureNotFoundException)
+            {
+                return System.Globalization.CultureInfo.InvariantCulture;
+            }
         }
 
         /// <summary>The non-empty parts joined with the separator, or null when all are empty.</summary>

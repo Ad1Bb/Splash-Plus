@@ -112,9 +112,9 @@ namespace SplashAddonPlus
             {
                 // A small lift, then it shrinks away (650 ms).
                 var scale = Keys(0, (0.195, 1.04, SineOut), (0.65, 0.82, CubicIn));
-                _coverScale.BeginAnimation(ScaleTransform.ScaleXProperty, scale);
-                _coverScale.BeginAnimation(ScaleTransform.ScaleYProperty, scale);
-                _frame.BeginAnimation(UIElement.OpacityProperty, Keys(0, (0.195, 1, null), (0.65, 0, CubicIn)));
+                _coverScale.PlayAnimation(ScaleTransform.ScaleXProperty, scale);
+                _coverScale.PlayAnimation(ScaleTransform.ScaleYProperty, scale);
+                _frame.PlayAnimation(UIElement.OpacityProperty, Keys(0, (0.195, 1, null), (0.65, 0, CubicIn)));
             }
 
             Animate(_block, UIElement.OpacityProperty, null, 0, 0.35);

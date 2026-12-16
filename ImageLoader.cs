@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Net;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
 namespace SplashAddonPlus
@@ -20,6 +21,11 @@ namespace SplashAddonPlus
         /// </summary>
         public static double? ReadAspect(string source)
         {
+            if (GalleryRenderer.Current != null)
+            {
+                var image = GalleryRenderer.Current.ImageFor(source);
+                return image == null ? (double?)null : (double)image.PixelWidth / image.PixelHeight;
+            }
             try
             {
                 if (string.IsNullOrWhiteSpace(source) || source.StartsWith("http", StringComparison.OrdinalIgnoreCase) || !File.Exists(source))
@@ -46,6 +52,10 @@ namespace SplashAddonPlus
         /// </summary>
         public static BitmapSource Load(string source, int targetWidth, int targetHeight, bool cover)
         {
+            if (GalleryRenderer.Current != null)
+            {
+                return GalleryRenderer.Current.ImageFor(source, targetWidth);
+            }
             byte[] data = ReadBytes(source);
             if (data == null || data.Length == 0)
             {
@@ -118,6 +128,28 @@ namespace SplashAddonPlus
             }
 
             return Math.Max(1, (int)Math.Ceiling(imageWidth * scale));
+        }
+
+        /// <summary>The rarity color of a small image (off the UI thread), or null without an image.</summary>
+        internal static int? TintOf(BitmapSource image)
+        {
+            if (image == null)
+            {
+                return null;
+            }
+
+            try
+            {
+                var pixels = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
+                int count = pixels.PixelWidth * pixels.PixelHeight;
+                var bytes = new byte[count * 4];
+                pixels.CopyPixels(bytes, pixels.PixelWidth * 4, 0);
+                return RarityTint.FromPixels(bytes, count);
+            }
+            catch
+            {
+                return null;
+            }
         }
 
         private static byte[] ReadBytes(string source)

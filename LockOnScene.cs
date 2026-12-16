@@ -330,8 +330,8 @@ namespace SplashAddonPlus
                 Animate(bracket.Element, UIElement.OpacityProperty, 0, 1, 0.1125, delay);
                 double dx = bracket.Right ? 8 : -8;
                 double dy = bracket.Bottom ? 8 : -8;
-                bracket.Lock.BeginAnimation(TranslateTransform.XProperty, Twitch(dx));
-                bracket.Lock.BeginAnimation(TranslateTransform.YProperty, Twitch(dy));
+                bracket.Lock.PlayAnimation(TranslateTransform.XProperty, Twitch(dx));
+                bracket.Lock.PlayAnimation(TranslateTransform.YProperty, Twitch(dy));
             }
 
             if (_ringA != null)
@@ -360,7 +360,7 @@ namespace SplashAddonPlus
             Animate(ring, UIElement.OpacityProperty, 0, 1, 0.7, delay, ExpoOut);
             Animate(scale, ScaleTransform.ScaleXProperty, 1.15, 1, 0.7, delay, ExpoOut);
             Animate(scale, ScaleTransform.ScaleYProperty, 1.15, 1, 0.7, delay, ExpoOut);
-            turn.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, angle, TimeSpan.FromSeconds(seconds))
+            turn.PlayAnimation(RotateTransform.AngleProperty, new DoubleAnimation(0, angle, TimeSpan.FromSeconds(seconds))
             {
                 BeginTime = TimeSpan.FromSeconds(delay),
                 RepeatBehavior = RepeatBehavior.Forever
@@ -372,7 +372,7 @@ namespace SplashAddonPlus
             _name.Visibility = Visibility.Collapsed;
             _logo.Source = logo;
             FitLogo(_logo, logo, Math.Min(LogoWidthShare * StageWidth, _panel.Width), LogoMaxHeight);
-            _logo.BeginAnimation(UIElement.OpacityProperty,
+            _logo.PlayAnimation(UIElement.OpacityProperty,
                 StepsFrom(FromShow(1.3), (0, 0), (0.1, 0.3), (0.2, 0.1), (0.3, 1)));
             RevealPanel(includeName: false);
         }
@@ -411,7 +411,7 @@ namespace SplashAddonPlus
             items.AddRange(_readouts);
             for (int i = 0; i < items.Count; i++)
             {
-                items[i].BeginAnimation(UIElement.OpacityProperty,
+                items[i].PlayAnimation(UIElement.OpacityProperty,
                     StepsFrom(FromShow(1.3 + i * 0.11), (0, 0), (0.06, 1), (0.12, 0.2), (0.18, 1)));
             }
         }
@@ -439,7 +439,7 @@ namespace SplashAddonPlus
             };
             sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-0.01 * height, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             sweep.KeyFrames.Add(new EasingDoubleKeyFrame(height, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.91)), SineInOut));
-            _scanShift.BeginAnimation(TranslateTransform.YProperty, sweep);
+            _scanShift.PlayAnimation(TranslateTransform.YProperty, sweep);
 
             var visible = new DoubleAnimationUsingKeyFrames
             {
@@ -449,7 +449,7 @@ namespace SplashAddonPlus
             };
             visible.KeyFrames.Add(new DiscreteDoubleKeyFrame(1, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             visible.KeyFrames.Add(new DiscreteDoubleKeyFrame(0, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.91))));
-            _scan.BeginAnimation(UIElement.OpacityProperty, visible);
+            _scan.PlayAnimation(UIElement.OpacityProperty, visible);
         }
 
         protected override void Close()
@@ -473,8 +473,8 @@ namespace SplashAddonPlus
 
             foreach (Bracket bracket in _brackets)
             {
-                bracket.Lock.BeginAnimation(TranslateTransform.XProperty, null);
-                bracket.Lock.BeginAnimation(TranslateTransform.YProperty, null);
+                bracket.Lock.PlayAnimation(TranslateTransform.XProperty, null);
+                bracket.Lock.PlayAnimation(TranslateTransform.YProperty, null);
                 Animate(bracket.Fly, TranslateTransform.XProperty, null, bracket.Away.X, 0.5, 0.1, CubicIn);
                 Animate(bracket.Fly, TranslateTransform.YProperty, null, bracket.Away.Y, 0.5, 0.1, CubicIn);
                 Animate(bracket.Element, UIElement.OpacityProperty, null, 0, 0.5, 0.1, CubicIn);

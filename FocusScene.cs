@@ -202,7 +202,7 @@ namespace SplashAddonPlus
             };
             sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-1.3 * PillWidth, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             sweep.KeyFrames.Add(new EasingDoubleKeyFrame(1.3 * PillWidth, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(1.26)), SineInOut));
-            _sheenShift.BeginAnimation(TranslateTransform.XProperty, sweep);
+            _sheenShift.PlayAnimation(TranslateTransform.XProperty, sweep);
 
             if (_details != null)
             {

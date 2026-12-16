@@ -357,9 +357,9 @@ namespace SplashAddonPlus
             _started = true;
 
             // Beam: drops down in its first quarter, then widens and fades to a faint shaft
-            _beamScale.BeginAnimation(ScaleTransform.ScaleYProperty, Keys(0.15, (0, 0, null), (0.2875, 1, QuadIn)));
-            _beamScale.BeginAnimation(ScaleTransform.ScaleXProperty, Keys(0.15, (0.2875, 1, null), (1.15, 2.2, CubicOut)));
-            _beam.BeginAnimation(UIElement.OpacityProperty, Keys(0.15, (0.2875, 1, null), (1.15, 0.22, CubicOut)));
+            _beamScale.PlayAnimation(ScaleTransform.ScaleYProperty, Keys(0.15, (0, 0, null), (0.2875, 1, QuadIn)));
+            _beamScale.PlayAnimation(ScaleTransform.ScaleXProperty, Keys(0.15, (0.2875, 1, null), (1.15, 2.2, CubicOut)));
+            _beam.PlayAnimation(UIElement.OpacityProperty, Keys(0.15, (0.2875, 1, null), (1.15, 0.22, CubicOut)));
 
             if (Card)
             {
@@ -372,7 +372,7 @@ namespace SplashAddonPlus
                     AutoReverse = true,
                     RepeatBehavior = RepeatBehavior.Forever
                 };
-                _cardGlow.BeginAnimation(UIElement.OpacityProperty, pulse);
+                _cardGlow.PlayAnimation(UIElement.OpacityProperty, pulse);
                 if (_arrivedCover != null)
                 {
                     FlipCard(_arrivedCover);
@@ -382,10 +382,10 @@ namespace SplashAddonPlus
             Animate(_ring, UIElement.OpacityProperty, 0.9, 0, 0.7, 1.0, CubicOut);
             Animate(_ringScale, ScaleTransform.ScaleXProperty, 0.5, 2.1, 0.7, 1.0, CubicOut);
             Animate(_ringScale, ScaleTransform.ScaleYProperty, 0.5, 2.1, 0.7, 1.0, CubicOut);
-            _floorGlow.BeginAnimation(UIElement.OpacityProperty, Keys(0.95, (0, 0, null), (0.36, 1, null), (1.2, 0.6, null)));
+            _floorGlow.PlayAnimation(UIElement.OpacityProperty, Keys(0.95, (0, 0, null), (0.36, 1, null), (1.2, 0.6, null)));
 
             Animate(_rays, UIElement.OpacityProperty, 0, 0.17, 0.9, 0.9);
-            _raysTurn.BeginAnimation(RotateTransform.AngleProperty,
+            _raysTurn.PlayAnimation(RotateTransform.AngleProperty,
                 new DoubleAnimation(0, 360, TimeSpan.FromSeconds(80)) { RepeatBehavior = RepeatBehavior.Forever });
 
             double marksAt = Card ? 1.55 : 1.20;
@@ -451,7 +451,7 @@ namespace SplashAddonPlus
         {
             _face.Source = cover;
             double at = FromShow(1.15);
-            _flip.BeginAnimation(ScaleTransform.ScaleXProperty, Keys(at, (0, 1, null), (0.171, 0, QuadIn), (0.38, 1, QuadOut)));
+            _flip.PlayAnimation(ScaleTransform.ScaleXProperty, Keys(at, (0, 1, null), (0.171, 0, QuadIn), (0.38, 1, QuadOut)));
             CutTo(_back, 0, at + 0.171);
             CutTo(_face, 1, at + 0.171);
 
@@ -463,7 +463,7 @@ namespace SplashAddonPlus
             };
             sweep.KeyFrames.Add(new DiscreteDoubleKeyFrame(-1.3 * CardWidth, KeyTime.FromTimeSpan(TimeSpan.Zero)));
             sweep.KeyFrames.Add(new EasingDoubleKeyFrame(1.3 * CardWidth, KeyTime.FromTimeSpan(TimeSpan.FromSeconds(0.9)), SineInOut));
-            _sheenShift.BeginAnimation(TranslateTransform.XProperty, sweep);
+            _sheenShift.PlayAnimation(TranslateTransform.XProperty, sweep);
         }
 
         protected override void Close()
@@ -505,8 +505,8 @@ namespace SplashAddonPlus
                     loaded.Cover = ImageLoader.Load(Sources.Cover, UnitsToPixels(CardWidth, height), UnitsToPixels(CardHeight, height), cover: true);
                 }
 
-                loaded.Tint = TintOf(ImageLoader.Load(Sources.Cover, 32, 32, cover: false))
-                    ?? TintOf(ImageLoader.Load(Sources.Background, 32, 32, cover: false));
+                loaded.Tint = ImageLoader.TintOf(ImageLoader.Load(Sources.Cover, 32, 32, cover: false))
+                    ?? ImageLoader.TintOf(ImageLoader.Load(Sources.Background, 32, 32, cover: false));
                 if (useLogo)
                 {
                     loaded.Logo = ImageLoader.Load(Sources.Logo, logoWidth, UnitsToPixels(300, height), cover: false);
@@ -548,28 +548,6 @@ namespace SplashAddonPlus
             });
         }
 
-        /// <summary>The rarity color of a small image (off the UI thread), or null without an image.</summary>
-        private static int? TintOf(BitmapSource image)
-        {
-            if (image == null)
-            {
-                return null;
-            }
-
-            try
-            {
-                var pixels = new FormatConvertedBitmap(image, PixelFormats.Bgra32, null, 0);
-                int count = pixels.PixelWidth * pixels.PixelHeight;
-                var bytes = new byte[count * 4];
-                pixels.CopyPixels(bytes, pixels.PixelWidth * 4, 0);
-                return RarityTint.FromPixels(bytes, count);
-            }
-            catch
-            {
-                return null;
-            }
-        }
-
         /// <summary>Moves every tinted brush, gradient stop and glow to the color (instantly with 0 seconds).</summary>
         private void ApplyTint(Color color, double seconds)
         {
@@ -582,7 +560,7 @@ namespace SplashAddonPlus
                 }
                 else
                 {
-                    target.BeginAnimation(property, new ColorAnimation(to, TimeSpan.FromSeconds(seconds)) { EasingFunction = SineInOut });
+                    target.PlayAnimation(property, new ColorAnimation(to, TimeSpan.FromSeconds(seconds)) { EasingFunction = SineInOut });
                 }
             }
         }

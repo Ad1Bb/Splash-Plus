@@ -256,7 +256,10 @@ namespace SplashAddonPlus
         protected override void Start()
         {
             Animate(_bandScale, ScaleTransform.ScaleYProperty, 0, 1, 0.45, 0.10, ExpoOut);
-            StartLines();
+            if (GalleryRenderer.Current == null)
+            {
+                StartLines();
+            }
             Animate(_lines, UIElement.OpacityProperty, 1, 0.4, 1.0, 2.2);
 
             if (_coverFrame != null)
@@ -309,9 +312,9 @@ namespace SplashAddonPlus
             Animate(_titleScale, ScaleTransform.ScaleYProperty, 2.4, 1, 0.26, delay, CubicIn);
 
             double hit = delay + 0.25;
-            _flash.BeginAnimation(UIElement.OpacityProperty, Keys(hit, (0, 0, null), (0.054, 0.5, null), (0.45, 0, null)));
-            _shake.BeginAnimation(TranslateTransform.XProperty, Shake(hit, -14, 12, -8, 6, -3));
-            _shake.BeginAnimation(TranslateTransform.YProperty, Shake(hit, 6, -8, 4, -3, 2));
+            _flash.PlayAnimation(UIElement.OpacityProperty, Keys(hit, (0, 0, null), (0.054, 0.5, null), (0.45, 0, null)));
+            _shake.PlayAnimation(TranslateTransform.XProperty, Shake(hit, -14, 12, -8, 6, -3));
+            _shake.PlayAnimation(TranslateTransform.YProperty, Shake(hit, 6, -8, 4, -3, 2));
         }
 
         private static DoubleAnimationUsingKeyFrames Shake(double delay, params double[] offsets)

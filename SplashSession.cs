@@ -151,7 +151,7 @@ namespace SplashAddonPlus
             }
         }
 
-        private static ISplashScene CreateScene(SplashSessionOptions options)
+        internal static ISplashScene CreateScene(SplashSessionOptions options)
         {
             switch (options.Style)
             {
@@ -193,6 +193,16 @@ namespace SplashAddonPlus
                     return new IrisGlossScene(options.GameInfo, options.Images);
                 case SplashStyle.SlateGloss:
                     return new SlateGlossScene(options.GameInfo, options.Images);
+                case SplashStyle.Inset:
+                    return new InsetScene(options.GameInfo, options.Images);
+                case SplashStyle.Wing:
+                    return new WingScene(options.GameInfo, options.Images);
+                case SplashStyle.Masthead:
+                    return new MastheadScene(options.GameInfo, options.Images);
+                case SplashStyle.Haze:
+                    return new HazeScene(options.GameInfo, options.Images);
+                case SplashStyle.Diptych:
+                    return new DiptychScene(options.GameInfo, options.Images);
                 default:
                     return new SplashScene(options.Appearance);
             }
@@ -204,7 +214,7 @@ namespace SplashAddonPlus
 
         public string GameName { get; }
 
-        public void Show()
+        public bool Show()
         {
             if (_options.Mode == SplashMode.AutoDetect)
             {
@@ -269,7 +279,7 @@ namespace SplashAddonPlus
             catch (Exception ex)
             {
                 Logger.Error(ex, "Failed to show splash screen.");
-                return;
+                return false;
             }
 
             // Only read: the size of the screen the splash opened on, so images are decoded at that resolution (or at
@@ -298,6 +308,7 @@ namespace SplashAddonPlus
                     StartTimer(PollInterval, PollForGameWindow, repeat: true);
                     break;
             }
+            return true;
         }
 
         /// <summary>Builds the style into the window that is already on screen and starts loading its images.</summary>

@@ -123,7 +123,7 @@ namespace SplashAddonPlus
                 RepeatBehavior = RepeatBehavior.Forever,
                 BeginTime = TimeSpan.FromSeconds(1.5)
             };
-            _floatShift.BeginAnimation(TranslateTransform.YProperty, hover);
+            _floatShift.PlayAnimation(TranslateTransform.YProperty, hover);
         }
 
         protected override void PlaceGlass()

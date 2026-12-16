@@ -176,6 +176,25 @@ namespace SplashAddonPlus
             }
         }
 
+        [JsonIgnore]
+        internal HashSet<SplashStyle> FavoriteStyles { get; private set; } = new HashSet<SplashStyle>();
+
+        // Playnite only saves public members, even with JsonProperty.
+        // Ignore removed styles instead of treating them as Custom.
+        [JsonProperty("FavoriteStyles", ObjectCreationHandling = ObjectCreationHandling.Replace)]
+        public string[] FavoriteStyleNames
+        {
+            get => StyleList.Gallery.Where(FavoriteStyles.Contains).Select(style => style.ToString()).ToArray();
+            set
+            {
+                var names = new HashSet<string>(value ?? Array.Empty<string>(), StringComparer.OrdinalIgnoreCase);
+                FavoriteStyles = new HashSet<SplashStyle>(StyleList.Gallery.Where(style => names.Contains(style.ToString())));
+            }
+        }
+
+        internal IEnumerable<SplashStyle?> MenuStyles(bool withDefault) =>
+            StyleList.Choices(withDefault, FavoriteStyles);
+
         /// <summary>Games with a style of their own (game ID → style), set from the game context menu.</summary>
         [JsonProperty("GameStyles", ObjectCreationHandling = ObjectCreationHandling.Replace, ItemConverterType = typeof(SplashStyleConverter))]
         public Dictionary<string, SplashStyle> GameStyles
